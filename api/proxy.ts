@@ -1,5 +1,5 @@
-import { isHlsPlaylist, rewritePlaylist } from './_lib/hls';
-import { fetchUpstream, parseTarget } from './_lib/upstream';
+import { isHlsPlaylist, rewritePlaylist } from './_lib/hls.js';
+import { fetchUpstream, parseTarget } from './_lib/upstream.js';
 
 const CORS = { 'access-control-allow-origin': '*' };
 

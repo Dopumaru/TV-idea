@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isHlsPlaylist, proxyUrl, rewritePlaylist } from './hls';
-import { isPrivateHost } from './upstream';
+import { isHlsPlaylist, proxyUrl, rewritePlaylist } from './hls.js';
+import { isPrivateHost } from './upstream.js';
 
 const unwrap = (u: string) => new URLSearchParams(u.split('?')[1]);
 

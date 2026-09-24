@@ -1,4 +1,4 @@
-import { fetchUpstream, parseTarget } from './_lib/upstream';
+import { fetchUpstream, parseTarget } from './_lib/upstream.js';
 
 interface StreamInput {
   url: string;
