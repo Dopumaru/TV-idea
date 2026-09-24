@@ -50,6 +50,11 @@ jobs:
               && echo "ok    $site" || { echo "FALHA $site"; tail -5 logs-$site.txt; }
           '
 
+      - name: Guia da Pluto TV Brasil
+        # Publicado por i.mjh.nz; os ids batem com o tvg-id da playlist da Pluto usada no app.
+        continue-on-error: true
+        run: curl -fsSL --retry 3 https://raw.githubusercontent.com/matthuisman/i.mjh.nz/master/PlutoTV/br.xml -o .epg/guides/pluto-br.xml
+
       - name: Converter para JSON
         run: node scripts/epg/to-json.mjs .epg/guides out/epg.json
 

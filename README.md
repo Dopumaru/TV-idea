@@ -16,7 +16,9 @@ As funções de `/api` rodam em São Paulo (`gru1`, em `vercel.json`), o que aju
 
 ## Funcionalidades
 
-- Playlists prontas (Brasil, Portugal, em português, notícias, documentários…) ou qualquer URL `.m3u`
+- Playlists prontas ou qualquer URL `.m3u`. A padrão junta a TV aberta brasileira (iptv-org) com os
+  ~180 canais da [Pluto TV Brasil](https://pluto.tv/br) (gratuita, com anúncios): filmes, séries, novelas,
+  anime e infantil, com as categorias unificadas em português
 - Links repetidos do mesmo canal viram um canal só, com troca automática de fonte quando uma falha
 - **Status online/offline**: os canais da lista são verificados em segundo plano (resultado guardado por 3h),
   com opção de ocultar os offline
@@ -31,6 +33,7 @@ As funções de `/api` rodam em São Paulo (`gru1`, em `vercel.json`), o que aju
 - `api/check.ts` — verifica em lote se os streams respondem.
 - `.github/workflows/epg.yml` — duas vezes por dia baixa a programação dos canais BR/PT com o
   [grabber do iptv-org/epg](https://github.com/iptv-org/epg) e publica `epg.json` na branch `epg-data`.
+  O guia da Pluto TV vem pronto de [i.mjh.nz](https://github.com/matthuisman/i.mjh.nz).
   Dá para rodar na hora em **Actions → Guia de programação → Run workflow**.
 
 ## Desenvolvimento local (opcional)

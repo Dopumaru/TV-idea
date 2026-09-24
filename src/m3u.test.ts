@@ -37,7 +37,7 @@ describe('parseM3U', () => {
     expect(byName('TV Cultura')).toMatchObject({
       epgId: 'TVCultura.br',
       logo: 'https://ex.com/cultura.png',
-      group: 'General',
+      group: 'Geral',
       tags: [],
     });
   });
@@ -50,7 +50,7 @@ describe('parseM3U', () => {
   });
 
   it('usa tvg-name quando o título está vazio', () => {
-    expect(byName('Só atributo')).toMatchObject({ group: 'News' });
+    expect(byName('Só atributo')).toMatchObject({ group: 'Notícias' });
   });
 
   it('mantém só marcações comuns e ignora links repetidos', () => {
