@@ -21,7 +21,7 @@ concurrency:
 jobs:
   grab:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -38,13 +38,14 @@ jobs:
         run: node scripts/epg/build-channels.mjs .epg .epg/custom
 
       - name: Baixar programação
-        # Um processo por site, 4 em paralelo: um site com erro não derruba os outros.
+        # Um processo por site, 4 em paralelo: um site com erro ou travado (limite de 5 min)
+        # não derruba os outros.
         working-directory: .epg
         run: |
           mkdir -p guides
           ls custom/*.channels.xml | xargs -P 4 -I{} sh -c '
             site=$(basename {} .channels.xml)
-            npx tsx scripts/commands/epg/grab.ts --channels={} --output=guides/$site.xml \
+            timeout 300 npx tsx scripts/commands/epg/grab.ts --channels={} --output=guides/$site.xml \
               --days=2 --maxConnections=3 --timeout=20000 > logs-$site.txt 2>&1 \
               && echo "ok    $site" || { echo "FALHA $site"; tail -5 logs-$site.txt; }
           '
