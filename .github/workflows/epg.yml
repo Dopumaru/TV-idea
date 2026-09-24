@@ -1,0 +1,57 @@
+name: Guia de programação
+
+# Baixa a programação dos canais com o grabber do iptv-org/epg e publica
+# epg.json na branch "epg-data", que o app lê via raw.githubusercontent.com.
+on:
+  schedule:
+    - cron: '23 8,20 * * *' # 05:23 e 17:23 em Brasília
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/epg/**'
+      - '.github/workflows/epg.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: epg
+  cancel-in-progress: false
+
+jobs:
+  grab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Baixar iptv-org/epg
+        run: |
+          git clone --depth 1 https://github.com/iptv-org/epg.git .epg
+          cd .epg && npm ci --no-audit --no-fund
+
+      - name: Montar lista de canais
+        run: node scripts/epg/build-channels.mjs .epg .epg/custom.channels.xml
+
+      - name: Baixar programação
+        # Sites fora do ar não devem derrubar o guia inteiro.
+        continue-on-error: true
+        working-directory: .epg
+        run: npm run grab --- --channels=custom.channels.xml --output="guides/{site}.xml" --days=2 --maxConnections=5 --timeout=20000
+
+      - name: Converter para JSON
+        run: node scripts/epg/to-json.mjs .epg/guides out/epg.json
+
+      - name: Publicar na branch epg-data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan epg-data
+          cp out/epg.json epg.json
+          git add epg.json
+          git commit -q -m "Guia atualizado em $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -f origin epg-data
