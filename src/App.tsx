@@ -1,12 +1,34 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Player from './Player';
+import { fetchViaProxy } from './api';
+import { currentProgramme, formatDay, formatTime, schedule, useGuide, useNow, type Programme } from './epg';
 import { parseM3U, type Channel } from './m3u';
 import { SOURCES } from './sources';
+import { useStreamStatus, type ChannelStatus } from './status';
 import { load, save } from './storage';
 
-const FAVORITES = 'favorites';
+const FAVORITES = 'favorites.v2';
 const ALL = '__all__';
 const FAVS = '__favs__';
+
+const STATUS_LABEL: Record<ChannelStatus, string> = {
+  online: 'Online',
+  offline: 'Offline',
+  unknown: 'Não verificado',
+};
+
+async function fetchPlaylist(url: string, signal: AbortSignal): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch(url, { signal });
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') throw e;
+    // Provável bloqueio de CORS: tenta pelo proxy do app.
+    res = await fetchViaProxy(url, { signal });
+  }
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
+}
 
 export default function App() {
   const [sourceUrl, setSourceUrl] = useState(() => load('source', SOURCES[0].url));
@@ -16,44 +38,66 @@ export default function App() {
   const [loadError, setLoadError] = useState('');
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState(ALL);
+  const [hideOffline, setHideOffline] = useState(() => load('hideOffline', false));
   const [current, setCurrent] = useState<Channel | null>(null);
+  const [streamIndex, setStreamIndex] = useState<number | null>(null);
   const [favorites, setFavorites] = useState<Record<string, Channel>>(() => load(FAVORITES, {}));
+  const guide = useGuide();
+  const now = useNow();
 
   useEffect(() => {
     const ctrl = new AbortController();
     setLoading(true);
     setLoadError('');
-    setGroup(ALL);
-    fetch(sourceUrl, { signal: ctrl.signal })
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.text();
-      })
+    setGroup((g) => (g === FAVS ? g : ALL));
+    fetchPlaylist(sourceUrl, ctrl.signal)
       .then((text) => setChannels(parseM3U(text)))
       .catch((e: Error) => {
         if (e.name === 'AbortError') return;
         setChannels([]);
         setLoadError(`Não foi possível carregar a playlist (${e.message}).`);
       })
-      .finally(() => setLoading(false));
+      .finally(() => !ctrl.signal.aborted && setLoading(false));
     save('source', sourceUrl);
     return () => ctrl.abort();
   }, [sourceUrl]);
 
   useEffect(() => save(FAVORITES, favorites), [favorites]);
+  useEffect(() => save('hideOffline', hideOffline), [hideOffline]);
 
   const groups = useMemo(
     () => [...new Set(channels.map((c) => c.group))].sort((a, b) => a.localeCompare(b)),
     [channels],
   );
 
-  const visible = useMemo(() => {
+  // Filtro sem o status: é esta lista que é verificada em segundo plano.
+  const filtered = useMemo(() => {
     const base = group === FAVS ? Object.values(favorites) : channels;
     const q = query.trim().toLowerCase();
     return base.filter(
       (c) => (group === ALL || group === FAVS || c.group === group) && (!q || c.name.toLowerCase().includes(q)),
     );
   }, [channels, favorites, group, query]);
+
+  const { statusOf, reasonOf, record, checking, apiAvailable } = useStreamStatus(filtered);
+
+  const visible = useMemo(
+    () => (hideOffline ? filtered.filter((c) => statusOf(c) !== 'offline') : filtered),
+    [filtered, hideOffline, statusOf],
+  );
+
+  const counts = useMemo(() => {
+    const c = { online: 0, offline: 0, unknown: 0 };
+    for (const ch of filtered) c[statusOf(ch)]++;
+    return c;
+  }, [filtered, statusOf]);
+
+  const onResult = useCallback((url: string, ok: boolean) => record({ [url]: { ok } }), [record]);
+
+  const select = (c: Channel) => {
+    setCurrent(c);
+    setStreamIndex(null);
+  };
 
   const toggleFavorite = (c: Channel) =>
     setFavorites((prev) => {
@@ -64,6 +108,8 @@ export default function App() {
     });
 
   const isPreset = SOURCES.some((s) => s.url === sourceUrl);
+  const progsOf = (c: Channel) => (c.epgId ? guide?.channels[c.epgId] : undefined);
+  const currentSchedule = current ? schedule(progsOf(current), now) : [];
 
   return (
     <div className="app">
@@ -109,44 +155,138 @@ export default function App() {
               </option>
             ))}
           </select>
+          {apiAvailable && (
+            <label className="check">
+              <input type="checkbox" checked={hideOffline} onChange={(e) => setHideOffline(e.target.checked)} />
+              Ocultar canais offline
+            </label>
+          )}
         </div>
 
         {loading && <p className="muted">Carregando playlist…</p>}
         {loadError && <p className="error-text">{loadError}</p>}
-        {!loading && !loadError && <p className="muted">{visible.length} canais</p>}
+        {!loading && !loadError && (
+          <p className="muted">
+            {visible.length} canais
+            {apiAvailable && (
+              <>
+                {' · '}
+                <span className="dot online" /> {counts.online} <span className="dot offline" /> {counts.offline}
+                {checking && ' · verificando…'}
+              </>
+            )}
+          </p>
+        )}
 
         <ul className="channels">
-          {visible.map((c) => (
-            <li key={c.id} className={current?.id === c.id ? 'active' : ''}>
-              <button className="channel" onClick={() => setCurrent(c)} title={c.url}>
-                {c.logo ? (
-                  <img src={c.logo} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
-                ) : (
-                  <span className="logo-placeholder">{c.name[0]}</span>
-                )}
-                <span className="name">{c.name}</span>
-              </button>
-              <button
-                className={`fav ${favorites[c.id] ? 'on' : ''}`}
-                onClick={() => toggleFavorite(c)}
-                aria-label={favorites[c.id] ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-              >
-                {favorites[c.id] ? '★' : '☆'}
-              </button>
-            </li>
-          ))}
+          {visible.map((c) => {
+            const status = statusOf(c);
+            const now_ = currentProgramme(progsOf(c), now);
+            return (
+              <li key={c.id} className={`${current?.id === c.id ? 'active' : ''} ${status}`}>
+                <button className="channel" onClick={() => select(c)}>
+                  <span
+                    className={`dot ${status}`}
+                    title={status === 'offline' ? `Offline: ${reasonOf(c) ?? 'sem resposta'}` : STATUS_LABEL[status]}
+                  />
+                  {c.logo ? (
+                    <img src={c.logo} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+                  ) : (
+                    <span className="logo-placeholder">{c.name[0]}</span>
+                  )}
+                  <span className="info">
+                    <span className="name">{c.name}</span>
+                    {now_ ? (
+                      <span className="sub">{now_[2]}</span>
+                    ) : (
+                      c.tags.length > 0 && <span className="sub">{c.tags.join(' · ')}</span>
+                    )}
+                  </span>
+                </button>
+                <button
+                  className={`fav ${favorites[c.id] ? 'on' : ''}`}
+                  onClick={() => toggleFavorite(c)}
+                  aria-label={favorites[c.id] ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                >
+                  {favorites[c.id] ? '★' : '☆'}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </aside>
 
       <main className="main">
-        <Player channel={current} />
+        <Player channel={current} streamIndex={streamIndex} onResult={onResult} />
         {current && (
-          <div className="now-playing">
-            <strong>{current.name}</strong>
-            <span className="muted">{current.group}</span>
-          </div>
+          <section className="details">
+            <div className="now-playing">
+              <strong>{current.name}</strong>
+              <span className="muted">{current.group}</span>
+              {current.tags.map((t) => (
+                <span key={t} className="tag">
+                  {t}
+                </span>
+              ))}
+              {current.streams.length > 1 && (
+                <span className="sources">
+                  Fonte:
+                  <button className={streamIndex === null ? 'on' : ''} onClick={() => setStreamIndex(null)}>
+                    auto
+                  </button>
+                  {current.streams.map((s, i) => (
+                    <button
+                      key={s.url}
+                      className={streamIndex === i ? 'on' : ''}
+                      onClick={() => setStreamIndex(i)}
+                      title={s.url}
+                    >
+                      {i + 1}
+                    </button>
+                  ))}
+                </span>
+              )}
+            </div>
+            <Schedule progs={currentSchedule} now={now} hasGuide={Boolean(guide)} />
+          </section>
         )}
       </main>
     </div>
+  );
+}
+
+function Schedule({ progs, now, hasGuide }: { progs: Programme[]; now: number; hasGuide: boolean }) {
+  if (!progs.length) {
+    return <p className="muted">{hasGuide ? 'Sem programação disponível para este canal.' : 'Guia de programação indisponível.'}</p>;
+  }
+  let lastDay = '';
+  return (
+    <ol className="schedule">
+      {progs.map((p) => {
+        const live = p[0] <= now && now < p[1];
+        const day = formatDay(p[0], now);
+        const showDay = day !== lastDay;
+        lastDay = day;
+        return (
+          <li key={p[0]} className={live ? 'live' : ''}>
+            {showDay && <div className="day">{day}</div>}
+            <div className="prog">
+              <time>{formatTime(p[0])}</time>
+              <div>
+                <div className="title">
+                  {live && <span className="live-badge">AGORA</span>} {p[2]}
+                </div>
+                {live && (
+                  <div className="progress">
+                    <div style={{ width: `${((now - p[0]) / (p[1] - p[0])) * 100}%` }} />
+                  </div>
+                )}
+                {p[3] && <div className="desc">{p[3]}</div>}
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

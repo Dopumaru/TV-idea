@@ -53,8 +53,8 @@ select, input {
 .fav { background: none; border: 0; cursor: pointer; font-size: 1.1rem; padding: 6px 10px; color: var(--muted); }
 .fav.on { color: #f5c542; }
 
-.main { display: flex; flex-direction: column; padding: 16px; gap: 10px; min-width: 0; }
-.player { position: relative; background: #000; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9; max-height: calc(100vh - 90px); }
+.main { display: flex; flex-direction: column; padding: 16px; gap: 10px; min-width: 0; min-height: 0; overflow: hidden; }
+.player { position: relative; background: #000; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9; max-height: 62vh; flex-shrink: 0; }
 .player video { width: 100%; height: 100%; display: block; }
 .overlay {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -69,6 +69,35 @@ select, input {
   .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; min-height: 100vh; }
   .main { order: -1; padding: 0; }
   .player { border-radius: 0; }
-  .now-playing { padding: 0 16px; }
+  .details { padding: 0 16px; max-height: 45vh; }
   .channels { max-height: 60vh; }
 }
+
+/* Status dos canais */
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #5a6070; flex-shrink: 0; vertical-align: middle; }
+.dot.online { background: #3ecf6e; }
+.dot.offline { background: var(--danger); }
+.channels li.offline .name { color: var(--muted); }
+.check { flex-direction: row !important; align-items: center; gap: 8px !important; cursor: pointer; }
+.check input { width: auto; }
+
+.info { display: flex; flex-direction: column; min-width: 0; }
+.sub { font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Detalhes do canal e guia */
+.details { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 0; }
+.now-playing { flex-wrap: wrap; }
+.tag { font-size: .72rem; padding: 2px 6px; border-radius: 4px; background: var(--panel-2); color: var(--muted); }
+.sources { display: inline-flex; gap: 4px; align-items: center; font-size: .85rem; color: var(--muted); margin-left: auto; }
+.sources button { background: var(--panel-2); border: 0; border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+.sources button.on { background: var(--accent); color: #fff; }
+
+.schedule { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.schedule .day { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 8px 0 4px; }
+.schedule .prog { display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 8px 10px; border-radius: 8px; }
+.schedule li.live .prog { background: var(--panel); }
+.schedule time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.schedule .desc { font-size: .82rem; color: var(--muted); margin-top: 2px; }
+.live-badge { font-size: .65rem; font-weight: 700; background: var(--danger); color: #fff; border-radius: 4px; padding: 1px 5px; vertical-align: middle; }
+.progress { height: 3px; background: #ffffff1a; border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.progress div { height: 100%; background: var(--accent); }
