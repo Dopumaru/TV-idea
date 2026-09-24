@@ -35,13 +35,19 @@ jobs:
           cd .epg && npm ci --no-audit --no-fund
 
       - name: Montar lista de canais
-        run: node scripts/epg/build-channels.mjs .epg .epg/custom.channels.xml
+        run: node scripts/epg/build-channels.mjs .epg .epg/custom
 
       - name: Baixar programação
-        # Sites fora do ar não devem derrubar o guia inteiro.
-        continue-on-error: true
+        # Um processo por site, 4 em paralelo: um site com erro não derruba os outros.
         working-directory: .epg
-        run: npm run grab --- --channels=custom.channels.xml --output="guides/{site}.xml" --days=2 --maxConnections=5 --timeout=20000
+        run: |
+          mkdir -p guides
+          ls custom/*.channels.xml | xargs -P 4 -I{} sh -c '
+            site=$(basename {} .channels.xml)
+            npx tsx scripts/commands/epg/grab.ts --channels={} --output=guides/$site.xml \
+              --days=2 --maxConnections=3 --timeout=20000 > logs-$site.txt 2>&1 \
+              && echo "ok    $site" || { echo "FALHA $site"; tail -5 logs-$site.txt; }
+          '
 
       - name: Converter para JSON
         run: node scripts/epg/to-json.mjs .epg/guides out/epg.json

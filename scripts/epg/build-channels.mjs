@@ -1,8 +1,10 @@
 // Monta um custom.channels.xml para o grabber do iptv-org/epg com os canais das
 // nossas playlists que têm guia disponível em algum site suportado.
 //
-// Uso: node scripts/epg/build-channels.mjs <pasta do iptv-org/epg> <saída.xml>
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+// Gera um arquivo por site, para que a falha de um site não derrube os outros.
+//
+// Uso: node scripts/epg/build-channels.mjs <pasta do iptv-org/epg> <pasta de saída>
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -46,8 +48,8 @@ export function pickChannels(files, wanted, broken) {
 }
 
 async function main() {
-  const [epgDir, output] = process.argv.slice(2);
-  if (!epgDir || !output) throw new Error('uso: build-channels.mjs <epgDir> <saída.xml>');
+  const [epgDir, outDir] = process.argv.slice(2);
+  if (!epgDir || !outDir) throw new Error('uso: build-channels.mjs <epgDir> <pasta de saída>');
 
   const wanted = new Set();
   for (const url of PLAYLISTS) {
@@ -65,11 +67,15 @@ async function main() {
   const broken = brokenSites(readFileSync(join(epgDir, 'SITES.md'), 'utf8'));
   const { lines, channels } = pickChannels(files, wanted, broken);
 
-  writeFileSync(
-    output,
-    `<?xml version="1.0" encoding="UTF-8"?>\n<channels>\n${lines.map((l) => `  ${l}`).join('\n')}\n</channels>\n`,
-  );
-  console.log(`${wanted.size} canais nas playlists, ${channels} com guia, ${lines.length} fontes`);
+  const bySite = Map.groupBy(lines, (l) => l.match(/site="([^"]+)"/)[1]);
+  mkdirSync(outDir, { recursive: true });
+  for (const [site, siteLines] of bySite) {
+    writeFileSync(
+      join(outDir, `${site}.channels.xml`),
+      `<?xml version="1.0" encoding="UTF-8"?>\n<channels>\n${siteLines.map((l) => `  ${l}`).join('\n')}\n</channels>\n`,
+    );
+  }
+  console.log(`${wanted.size} canais nas playlists, ${channels} com guia, ${lines.length} fontes em ${bySite.size} sites`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

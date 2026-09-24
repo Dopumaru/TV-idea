@@ -3,31 +3,47 @@
 Player pessoal de TV ao vivo que roda no navegador. Carrega playlists M3U públicas (por padrão as do projeto
 [iptv-org/iptv](https://github.com/iptv-org/iptv), que só reúne canais de acesso livre) e toca os streams HLS com `hls.js`.
 
-## Rodar
+## Publicar na Vercel (sem rodar nada local)
 
-```bash
-npm install
-npm run dev      # http://localhost:5173
-```
+1. Entre em [vercel.com](https://vercel.com) com a conta do GitHub.
+2. **Add New… → Project** e importe `Dopumaru/TV-idea`. O framework (Vite) é detectado sozinho; clique em **Deploy**.
+3. Pronto: cada push na `main` atualiza o site, e cada pull request ganha um link de prévia.
 
-Outros comandos: `npm run build` (gera `dist/`), `npm run preview`, `npm test`.
+As funções de `/api` rodam em São Paulo (`gru1`, em `vercel.json`), o que ajuda com canais bloqueados fora do Brasil.
+
+> O plano gratuito tem 100 GB/mês de tráfego. Canais que passam pelo proxy (links `http://` ou que exigem
+> cabeçalhos) consomem esse tráfego — cerca de 1 GB por hora assistida em 720p.
 
 ## Funcionalidades
 
 - Playlists prontas (Brasil, Portugal, em português, notícias, documentários…) ou qualquer URL `.m3u`
+- Links repetidos do mesmo canal viram um canal só, com troca automática de fonte quando uma falha
+- **Status online/offline**: os canais da lista são verificados em segundo plano (resultado guardado por 3h),
+  com opção de ocultar os offline
+- **Guia de programação**: "agora" na lista de canais e a grade das próximas horas do canal aberto
 - Busca, filtro por categoria e favoritos (salvos no navegador)
-- Mensagem de erro com botão para copiar a URL e abrir no VLC quando o stream não toca no navegador
 
-## Limitações conhecidas
+## Como funciona
+
+- `api/proxy.ts` — proxy de streams. Resolve CORS, links `http://` num site `https://` e cabeçalhos
+  exigidos (User-Agent/Referer). Playlists HLS são reescritas para os segmentos também passarem por ele.
+  O app só usa o proxy quando precisa (ou quando o link direto falha).
+- `api/check.ts` — verifica em lote se os streams respondem.
+- `.github/workflows/epg.yml` — duas vezes por dia baixa a programação dos canais BR/PT com o
+  [grabber do iptv-org/epg](https://github.com/iptv-org/epg) e publica `epg.json` na branch `epg-data`.
+  Dá para rodar na hora em **Actions → Guia de programação → Run workflow**.
+
+## Desenvolvimento local (opcional)
+
+```bash
+npm install
+npm run dev      # http://localhost:5173 (inclui as funções de /api)
+npm test
+npm run build
+```
+
+## Limitações
 
 - Muitos links de playlists públicas ficam fora do ar ou mudam com frequência.
-- Alguns streams bloqueiam acesso por região ou não liberam CORS, então não tocam no navegador
-  (no VLC ou num app nativo costumam funcionar).
-- Streams `http://` são bloqueados se o app for servido por `https://` (mixed content). Em `localhost` funcionam.
-
-## Estrutura
-
-- `src/m3u.ts` — parser de M3U (com testes em `src/m3u.test.ts`)
-- `src/Player.tsx` — player HLS com tratamento de erros
-- `src/App.tsx` — lista de canais, filtros e favoritos
-- `src/sources.ts` — playlists pré-configuradas
+- Alguns canais só transmitem em certos horários (marcados como "Not 24/7").
+- O guia cobre só os canais que existem em algum site de programação suportado pelo iptv-org/epg.
