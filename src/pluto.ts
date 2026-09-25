@@ -17,6 +17,8 @@ export interface VodItem {
 export interface VodCatalog {
   categories: { id: string; name: string; items: string[] }[];
   items: Record<string, VodItem>;
+  /** País detectado pela Pluto TV (esperado: BR). */
+  country?: string;
 }
 
 export interface VodEpisode {

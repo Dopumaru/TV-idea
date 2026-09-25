@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@vercel/functions": "^3.9.9",
     "hls.js": "^1.7.3",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"

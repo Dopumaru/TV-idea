@@ -22,7 +22,6 @@ export interface PlutoChannel {
 
 interface Region {
   name: string;
-  headers?: Record<string, string>;
   channels: Record<string, PlutoChannel>;
 }
 
@@ -34,7 +33,8 @@ export interface Session {
   token: string;
   stitcherParams: string;
   stitcher: string;
-  headers: Record<string, string>;
+  /** País detectado pela Pluto (pelo IP do servidor, em São Paulo). */
+  country?: string;
 }
 
 let sessionCache: { region: string; at: number; session: Session } | null = null;
@@ -62,14 +62,8 @@ export async function channelData(): Promise<ChannelData> {
   throw lastError;
 }
 
-/** Cabeçalhos da região (o i.mjh.nz informa um IP do país em x-forwarded-for). */
-export async function regionHeaders(region: string): Promise<Record<string, string>> {
-  return (await channelData()).regions[region]?.headers ?? {};
-}
-
 export async function session(region: string): Promise<Session> {
   if (sessionCache?.region === region && Date.now() - sessionCache.at < SESSION_TTL_MS) return sessionCache.session;
-  const headers = await regionHeaders(region);
   const id = crypto.randomUUID();
   const params = new URLSearchParams({
     deviceId: id,
@@ -80,19 +74,25 @@ export async function session(region: string): Promise<Session> {
     DNT: '0',
     appName: 'web',
     appVersion: '7.2.0-57e9a96fe7f66354de7957efff20f469e6772404',
-    serverSideAds: 'false',
+    // Anúncios inseridos no próprio vídeo, como no app oficial.
+    serverSideAds: 'true',
     drmCapabilities: 'widevine:L3',
     clientID: id,
     clientModelNumber: '1.0.0',
   });
   const boot = (await (
-    await fetchOk(`https://boot.pluto.tv/v4/start?${params}`, { headers: { 'user-agent': UA, ...headers } })
-  ).json()) as { sessionToken: string; stitcherParams: string; servers?: { stitcher?: string } };
+    await fetchOk(`https://boot.pluto.tv/v4/start?${params}`, { headers: { 'user-agent': UA } })
+  ).json()) as {
+    sessionToken: string;
+    stitcherParams: string;
+    servers?: { stitcher?: string };
+    session?: { countryCode?: string };
+  };
   const s: Session = {
     token: boot.sessionToken,
     stitcherParams: boot.stitcherParams,
     stitcher: boot.servers?.stitcher || STITCHER,
-    headers,
+    country: boot.session?.countryCode,
   };
   sessionCache = { region, at: Date.now(), session: s };
   return s;
@@ -178,7 +178,7 @@ export interface VodEpisode {
 async function vodGet<T>(path: string, region: string): Promise<T> {
   const s = await session(region);
   const res = await fetchOk(`${VOD}${path}`, {
-    headers: { 'user-agent': UA, authorization: `Bearer ${s.token}`, ...s.headers },
+    headers: { 'user-agent': UA, authorization: `Bearer ${s.token}` },
   }, 15000);
   return (await res.json()) as T;
 }
