@@ -10,6 +10,8 @@ import { load, save } from './storage';
 
 const FAVORITES = 'favorites.v2';
 const ALL = '__all__';
+/** Quantos canais desenhar por vez: listas grandes (dezenas de milhares) travariam o navegador. */
+const PAGE = 200;
 const FAVS = '__favs__';
 
 const STATUS_LABEL: Record<ChannelStatus, string> = {
@@ -85,7 +87,12 @@ export default function App() {
     );
   }, [channels, favorites, group, query]);
 
-  const { statusOf, reasonOf, record, checking, apiAvailable } = useStreamStatus(filtered);
+  const [limit, setLimit] = useState(PAGE);
+  useEffect(() => setLimit(PAGE), [channels, group, query, hideOffline]);
+
+  // Só verifica o status dos canais que estão na tela.
+  const toCheck = useMemo(() => filtered.slice(0, limit), [filtered, limit]);
+  const { statusOf, reasonOf, record, checking, apiAvailable } = useStreamStatus(toCheck);
 
   const visible = useMemo(
     () => (hideOffline ? filtered.filter((c) => statusOf(c) !== 'offline') : filtered),
@@ -207,7 +214,7 @@ export default function App() {
         )}
 
         <ul className="channels">
-          {visible.map((c) => {
+          {visible.slice(0, limit).map((c) => {
             const status = statusOf(c);
             const now_ = currentProgramme(progsOf(c), now);
             return (
@@ -241,6 +248,13 @@ export default function App() {
               </li>
             );
           })}
+          {visible.length > limit && (
+            <li>
+              <button className="more" onClick={() => setLimit((l) => l + PAGE)}>
+                Mostrar mais {Math.min(PAGE, visible.length - limit)} de {visible.length - limit} restantes
+              </button>
+            </li>
+          )}
         </ul>
       </aside>
 
