@@ -91,6 +91,12 @@ export default function PlutoVod({ header }: { header: ReactNode }) {
         {header}
         {error && <p className="error-text">{error}</p>}
         {!catalog && !error && <p className="muted">Carregando catálogo…</p>}
+        {catalog?.country && catalog.country !== 'BR' && (
+          <p className="error-text">
+            A Pluto TV identificou o servidor como {catalog.country}, então o catálogo pode vir em outro idioma. Confira se as
+            funções da Vercel estão na região São Paulo (gru1).
+          </p>
+        )}
         {catalog && (
           <>
             <label>

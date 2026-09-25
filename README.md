@@ -11,8 +11,12 @@ Player pessoal de TV ao vivo que roda no navegador. Carrega playlists M3U públi
 
 As funções de `/api` rodam em São Paulo (`gru1`, em `vercel.json`), o que ajuda com canais bloqueados fora do Brasil.
 
-> O plano gratuito tem 100 GB/mês de tráfego. Canais que passam pelo proxy (links `http://` ou que exigem
-> cabeçalhos) consomem esse tráfego — cerca de 1 GB por hora assistida em 720p.
+### Senha
+
+O site inteiro (páginas e `/api`) pede usuário e senha (`middleware.ts`). O usuário pode ser qualquer um;
+a senha está fixa em `middleware.ts`. Como o repositório é público, ela fica visível no GitHub: para
+escondê-la, torne o repositório privado ou defina a variável `APP_PASSWORD` na Vercel (Settings →
+Environment Variables → Redeploy), que substitui a senha fixa.
 
 ## Funcionalidades
 
@@ -35,7 +39,8 @@ As funções de `/api` rodam em São Paulo (`gru1`, em `vercel.json`), o que aju
   O app só usa o proxy quando precisa (ou quando o link direto falha).
 - `api/check.ts` — verifica em lote se os streams respondem.
 - `api/pluto.ts` — integração com a Pluto TV Brasil: playlist ao vivo, catálogo sob demanda, temporadas e
-  links de reprodução com sessão sempre válida. Só as playlists `.m3u8` passam pelo proxy; os segmentos de
+  links de reprodução com sessão sempre válida. Os anúncios da Pluto vêm inseridos no vídeo, como no app
+  oficial, e a região é a do servidor (São Paulo). Só as playlists `.m3u8` passam pelo proxy; os segmentos de
   vídeo vão direto do CDN da Pluto para o navegador. Dados dos canais de
   [i.mjh.nz](https://github.com/matthuisman/i.mjh.nz).
 - `.github/workflows/epg.yml` — duas vezes por dia baixa a programação dos canais BR/PT com o

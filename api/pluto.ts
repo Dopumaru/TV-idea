@@ -40,7 +40,9 @@ export async function GET(request: Request): Promise<Response> {
     }
 
     if (q.has('catalog')) {
-      return json(200, await vodCatalog(REGION), 's-maxage=3600, stale-while-revalidate=86400');
+      const [catalog, s] = await Promise.all([vodCatalog(REGION), session(REGION)]);
+      // Informa o país detectado: fora do Brasil o catálogo vem em outro idioma.
+      return json(200, { ...catalog, country: s.country }, 's-maxage=3600, stale-while-revalidate=86400');
     }
 
     const series = q.get('series');
