@@ -10,7 +10,11 @@ export interface Source {
 }
 
 export const SOURCES: Source[] = [
-  { id: 'brasil', label: 'Brasil: tudo (TV aberta + Pluto TV)', urls: [`${IPTV}/countries/br.m3u`, PLUTO_BR] },
+  {
+    id: 'brasil',
+    label: 'Brasil: tudo (TV aberta + Pluto TV + canais em português)',
+    urls: [`${IPTV}/countries/br.m3u`, PLUTO_BR, `${IPTV}/languages/por.m3u`],
+  },
   { id: 'pluto-br', label: 'Pluto TV Brasil: filmes, séries, novelas', urls: [PLUTO_BR] },
   { id: 'br', label: 'TV aberta brasileira', urls: [`${IPTV}/countries/br.m3u`] },
   { id: 'por', label: 'Em português (todos os países)', urls: [`${IPTV}/languages/por.m3u`] },

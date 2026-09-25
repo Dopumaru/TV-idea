@@ -20,9 +20,9 @@ Environment Variables → Redeploy), que substitui a senha fixa.
 
 ## Funcionalidades
 
-- Playlists prontas ou qualquer URL `.m3u`. A padrão junta a TV aberta brasileira (iptv-org) com os
-  ~180 canais ao vivo da [Pluto TV Brasil](https://pluto.tv/br) (gratuita, com anúncios), com as categorias
-  unificadas em português
+- Playlists prontas ou qualquer URL `.m3u`. A padrão junta a TV aberta brasileira (iptv-org), os
+  ~180 canais ao vivo da [Pluto TV Brasil](https://pluto.tv/br) (gratuita, com anúncios) e canais em
+  português de outros países (Portugal, Angola, Moçambique…), com as categorias unificadas em português
 - Links repetidos do mesmo canal viram um canal só, com troca automática de fonte quando uma falha
 - **Status online/offline**: os canais da lista são verificados em segundo plano (resultado guardado por 3h),
   com opção de ocultar os offline
@@ -38,6 +38,8 @@ Environment Variables → Redeploy), que substitui a senha fixa.
   exigidos (User-Agent/Referer). Playlists HLS são reescritas para os segmentos também passarem por ele.
   O app só usa o proxy quando precisa (ou quando o link direto falha).
 - `api/check.ts` — verifica em lote se os streams respondem.
+- `api/diag.ts` — diagnóstico: abra `/api/diag` no site para ver como a Pluto TV e o Plex enxergam o
+  servidor (país detectado, páginas e quantidade de canais/títulos visíveis do Brasil).
 - `api/pluto.ts` — integração com a Pluto TV Brasil: playlist ao vivo, catálogo sob demanda, temporadas e
   links de reprodução com sessão sempre válida. Os anúncios da Pluto vêm inseridos no vídeo, como no app
   oficial, e a região é a do servidor (São Paulo). Só as playlists `.m3u8` passam pelo proxy; os segmentos de
