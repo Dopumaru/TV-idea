@@ -21,8 +21,38 @@ export function playbackUrls(s: Stream): string[] {
   return needsProxy(s) ? [proxied] : [s.url, proxied];
 }
 
-export function fetchViaProxy(url: string, init?: RequestInit): Promise<Response> {
-  return fetch(proxyUrl(url), init);
+/**
+ * Busca um recurso direto e, se falhar (CORS, erro, demora), pelo proxy do app.
+ * Cada tentativa tem limite de tempo, incluindo a leitura do corpo, para uma
+ * fonte que não responde não deixar a tela carregando para sempre.
+ */
+export async function fetchWithFallback<T>(
+  url: string,
+  read: (res: Response) => Promise<T>,
+  signal?: AbortSignal,
+  { directMs = 10000, proxyMs = 20000 } = {},
+): Promise<T> {
+  try {
+    return await attempt(url, read, signal, directMs);
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    return attempt(proxyUrl(url), read, signal, proxyMs);
+  }
+}
+
+async function attempt<T>(url: string, read: (res: Response) => Promise<T>, signal: AbortSignal | undefined, ms: number) {
+  const ctrl = new AbortController();
+  const onAbort = () => ctrl.abort(signal?.reason);
+  signal?.addEventListener('abort', onAbort);
+  const timer = setTimeout(() => ctrl.abort(new DOMException('tempo esgotado', 'TimeoutError')), ms);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await read(res);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
+  }
 }
 
 export class ApiUnavailable extends Error {}
