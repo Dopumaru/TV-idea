@@ -11,6 +11,7 @@ import {
   type SearchItem,
 } from './archive';
 import PlutoVod from './PlutoVod';
+import { scrollToPlayerOnMobile } from './mobile';
 import { load, save } from './storage';
 
 const RECENT = 'vod-recent';
@@ -137,7 +138,10 @@ function ArchiveMovies({ header }: { header: ReactNode }) {
         <ul className="channels vod">
           {list.map((item) => (
             <li key={item.id} className={selected?.id === item.id ? 'active' : ''}>
-              <button className="channel" onClick={() => setSelected(item)}>
+              <button className="channel" onClick={() => {
+                setSelected(item);
+                scrollToPlayerOnMobile();
+              }}>
                 <img src={thumbnailUrl(item.id)} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
                 <span className="info">
                   <span className="name">{item.title}</span>
@@ -163,7 +167,7 @@ function ArchiveMovies({ header }: { header: ReactNode }) {
         {selected ? (
           <MoviePlayer key={selected.id} item={selected} resume={resume} onProgress={remember} />
         ) : (
-          <div className="player">
+          <div className="player idle">
             <div className="overlay">Escolha um filme ou série na lista</div>
           </div>
         )}

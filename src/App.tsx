@@ -7,6 +7,7 @@ import { parseM3U, type Channel } from './m3u';
 import { DEFAULT_SOURCE, SOURCES } from './sources';
 import { useStreamStatus, type ChannelStatus } from './status';
 import { load, save } from './storage';
+import { scrollToPlayerOnMobile } from './mobile';
 
 const FAVORITES = 'favorites.v2';
 const ALL = '__all__';
@@ -108,6 +109,7 @@ export default function App() {
   const onResult = useCallback((url: string, ok: boolean) => record({ [url]: { ok } }), [record]);
 
   const select = (c: Channel) => {
+    scrollToPlayerOnMobile();
     setCurrent(c);
     setStreamIndex(null);
   };
@@ -163,21 +165,24 @@ export default function App() {
           </select>
         </label>
 
-        <form
-          className="custom"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (customUrl.trim()) setSource(customUrl.trim());
-          }}
-        >
-          <input
-            type="url"
-            placeholder="Ou cole a URL de uma .m3u"
-            value={customUrl}
-            onChange={(e) => setCustomUrl(e.target.value)}
-          />
-          <button type="submit">Carregar</button>
-        </form>
+        <details className="more-options" open={!isPreset}>
+          <summary>Usar outra lista (.m3u)</summary>
+          <form
+            className="custom"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (customUrl.trim()) setSource(customUrl.trim());
+            }}
+          >
+            <input
+              type="url"
+              placeholder="Cole a URL de uma .m3u"
+              value={customUrl}
+              onChange={(e) => setCustomUrl(e.target.value)}
+            />
+            <button type="submit">Carregar</button>
+          </form>
+        </details>
 
         <div className="filters">
           <input type="search" placeholder="Buscar canal…" value={query} onChange={(e) => setQuery(e.target.value)} />

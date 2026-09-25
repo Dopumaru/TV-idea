@@ -12,6 +12,7 @@ import {
   type VodItem,
   type VodSeason,
 } from './pluto';
+import { scrollToPlayerOnMobile } from './mobile';
 import { load, save } from './storage';
 
 const RECENT_KEY = 'pluto-recent';
@@ -122,7 +123,10 @@ export default function PlutoVod({ header }: { header: ReactNode }) {
         <ul className="channels vod">
           {list.slice(0, limit).map((i) => (
             <li key={i.id} className={selected === i.id ? 'active' : ''}>
-              <button className="channel" onClick={() => setSelected(i.id)}>
+              <button className="channel" onClick={() => {
+                  setSelected(i.id);
+                  scrollToPlayerOnMobile();
+                }}>
                 {i.poster ? <img src={i.poster.replace(/h=1000&/, 'h=180&').replace(/w=694/, 'w=125')} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} /> : <span className="logo-placeholder">{i.name[0]}</span>}
                 <span className="info">
                   <span className="name">{i.name}</span>
@@ -148,7 +152,7 @@ export default function PlutoVod({ header }: { header: ReactNode }) {
         {item ? (
           <Detail key={item.id} item={item} progress={progress} resumeEpisode={resume?.episode} onProgress={onProgress} />
         ) : (
-          <div className="player">
+          <div className="player idle">
             <div className="overlay">Escolha um filme ou série na lista</div>
           </div>
         )}
