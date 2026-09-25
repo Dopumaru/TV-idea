@@ -9,14 +9,7 @@ export interface Category {
   query: string;
 }
 
-const PT = 'language:(portuguese OR por OR pt OR "pt-br" OR português OR portugues)';
-
 export const CATEGORIES: Category[] = [
-  {
-    id: 'pt',
-    label: 'Em português',
-    query: `${PT} AND collection:(feature_films OR moviesandfilms OR classic_tv OR classic_cartoons OR animationandcartoons OR short_films)`,
-  },
   { id: 'feature', label: 'Filmes clássicos', query: 'collection:feature_films' },
   { id: 'noir', label: 'Filme noir', query: 'collection:Film_Noir' },
   { id: 'scifi', label: 'Terror e ficção científica', query: 'collection:SciFi_Horror' },

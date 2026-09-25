@@ -8,7 +8,7 @@ function devApi(): Plugin {
     name: 'dev-api',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
-        const match = req.url?.match(/^\/api\/(proxy|check)(\?|$)/);
+        const match = req.url?.match(/^\/api\/(proxy|check|pluto)(\?|$)/);
         if (!match) return next();
         try {
           const mod = await server.ssrLoadModule(`/api/${match[1]}.ts`);
@@ -33,7 +33,9 @@ function devApi(): Plugin {
           if (response.body) Readable.fromWeb(response.body as never).pipe(res);
           else res.end();
         } catch (e) {
-          next(e);
+          // Requisição cancelada pelo navegador (troca de canal etc.): não é erro do app.
+          if (!res.headersSent) res.statusCode = 502;
+          res.end(String((e as Error).message));
         }
       });
     },

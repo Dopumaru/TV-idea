@@ -28,6 +28,25 @@ describe('rewritePlaylist', () => {
     expect(out[3]).toBe('#EXT-X-STREAM-INF:BANDWIDTH=1000');
   });
 
+  it('com directSegments, mantém só playlists no proxy', () => {
+    const opts = { directSegments: true };
+    const master = '#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,URI="audio/pt.m3u8?sid=1"\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv/720.m3u8';
+    const m = rewritePlaylist(master, 'https://st.com/x/master.m3u8', opts).split('\n');
+    expect(unwrap(m[1].match(/URI="([^"]+)"/)![1]).get('url')).toBe('https://st.com/x/audio/pt.m3u8?sid=1');
+    expect(unwrap(m[1].match(/URI="([^"]+)"/)![1]).get('seg')).toBe('direct');
+    expect(unwrap(m[3]).get('url')).toBe('https://st.com/x/v/720.m3u8');
+
+    const media = '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="https://cdn.com/k.key"\n#EXTINF:6,\nseg1.ts\n#EXTINF:6,\nhttps://cdn.com/seg2.ts';
+    expect(rewritePlaylist(media, 'https://st.com/x/v/720.m3u8', opts).split('\n')).toEqual([
+      '#EXTM3U',
+      '#EXT-X-KEY:METHOD=AES-128,URI="https://cdn.com/k.key"',
+      '#EXTINF:6,',
+      'https://st.com/x/v/seg1.ts',
+      '#EXTINF:6,',
+      'https://cdn.com/seg2.ts',
+    ]);
+  });
+
   it('proxyUrl omite parâmetros vazios', () => {
     expect(proxyUrl('http://a.com/x.ts')).toBe('/api/proxy?url=http%3A%2F%2Fa.com%2Fx.ts');
   });

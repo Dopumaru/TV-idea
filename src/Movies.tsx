@@ -10,6 +10,7 @@ import {
   type ItemDetails,
   type SearchItem,
 } from './archive';
+import PlutoVod from './PlutoVod';
 import { load, save } from './storage';
 
 const RECENT = 'vod-recent';
@@ -23,7 +24,28 @@ interface Recent extends SearchItem {
   at: number;
 }
 
+type Catalog = 'pluto' | 'archive';
+
+/** Aba de filmes e séries: catálogo da Pluto TV (padrão) ou clássicos do Internet Archive. */
 export default function Movies({ header }: { header: ReactNode }) {
+  const [catalog, setCatalog] = useState<Catalog>(() => load('vod-source', 'pluto'));
+  useEffect(() => save('vod-source', catalog), [catalog]);
+  const full = (
+    <>
+      {header}
+      <label>
+        Catálogo
+        <select value={catalog} onChange={(e) => setCatalog(e.target.value as Catalog)}>
+          <option value="pluto">Pluto TV: filmes e séries dublados</option>
+          <option value="archive">Clássicos de domínio público (Internet Archive)</option>
+        </select>
+      </label>
+    </>
+  );
+  return catalog === 'pluto' ? <PlutoVod header={full} /> : <ArchiveMovies header={full} />;
+}
+
+function ArchiveMovies({ header }: { header: ReactNode }) {
   const [categoryId, setCategoryId] = useState(() => load('vod-category', CATEGORIES[0].id));
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState('');
@@ -35,7 +57,7 @@ export default function Movies({ header }: { header: ReactNode }) {
   const [recent, setRecent] = useState<Recent[]>(() => load(RECENT, []));
   const [selected, setSelected] = useState<SearchItem | null>(null);
 
-  const category = CATEGORIES.find((c) => c.id === categoryId);
+  const category = categoryId === RECENT_ID ? undefined : CATEGORIES.find((c) => c.id === categoryId) ?? CATEGORIES[0];
 
   useEffect(() => save('vod-category', categoryId), [categoryId]);
   useEffect(() => save(RECENT, recent), [recent]);

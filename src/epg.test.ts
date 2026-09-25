@@ -19,3 +19,21 @@ describe('epg', () => {
     expect(schedule(progs, 500)).toEqual([]);
   });
 });
+
+import { formatMinutes, formatRating, normalize, searchCatalog } from './pluto';
+
+describe('pluto (cliente)', () => {
+  it('formata duração e classificação', () => {
+    expect(formatMinutes(151)).toBe('2h31');
+    expect(formatMinutes(45)).toBe('45 min');
+    expect(formatRating('A16')).toBe('16 anos');
+    expect(formatRating('L')).toBe('Livre');
+  });
+
+  it('busca sem acento', () => {
+    expect(normalize('Irmã ao Quadrado')).toBe('irma ao quadrado');
+    const catalog = { categories: [], items: { a: { id: 'a', type: 'movie' as const, name: 'Coração Valente' } } };
+    expect(searchCatalog(catalog, 'coracao').map((i) => i.id)).toEqual(['a']);
+    expect(searchCatalog(catalog, '  ')).toEqual([]);
+  });
+});

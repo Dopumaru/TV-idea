@@ -1,6 +1,6 @@
 const IPTV = 'https://iptv-org.github.io/iptv';
-/** Playlist da Pluto TV Brasil (gratuita, com anúncios) mantida por i.mjh.nz. */
-const PLUTO_BR = 'https://i.mjh.nz/PlutoTV/br.m3u8';
+/** Canais da Pluto TV Brasil (gratuita, com anúncios), gerados pela função /api/pluto. */
+const PLUTO_BR = '/api/pluto?playlist=br';
 
 export interface Source {
   id: string;

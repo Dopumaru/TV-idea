@@ -17,15 +17,15 @@ As funções de `/api` rodam em São Paulo (`gru1`, em `vercel.json`), o que aju
 ## Funcionalidades
 
 - Playlists prontas ou qualquer URL `.m3u`. A padrão junta a TV aberta brasileira (iptv-org) com os
-  ~180 canais da [Pluto TV Brasil](https://pluto.tv/br) (gratuita, com anúncios): filmes, séries, novelas,
-  anime e infantil, com as categorias unificadas em português
+  ~180 canais ao vivo da [Pluto TV Brasil](https://pluto.tv/br) (gratuita, com anúncios), com as categorias
+  unificadas em português
 - Links repetidos do mesmo canal viram um canal só, com troca automática de fonte quando uma falha
 - **Status online/offline**: os canais da lista são verificados em segundo plano (resultado guardado por 3h),
   com opção de ocultar os offline
 - **Guia de programação**: "agora" na lista de canais e a grade das próximas horas do canal aberto
-- **Filmes e séries sob demanda**: aba com filmes, séries e desenhos de domínio público do
-  [Internet Archive](https://archive.org) (seção "Em português", clássicos, noir, terror, comédias, séries de TV),
-  com legendas quando o título tem (português primeiro), episódios e "continuar assistindo"
+- **Filmes e séries sob demanda**: o catálogo gratuito da Pluto TV Brasil (~3.700 títulos dublados ou
+  nacionais, em ~100 categorias), com busca, temporadas e episódios, "próximo episódio" e "continuar
+  assistindo". Também há clássicos de domínio público do [Internet Archive](https://archive.org)
 - Busca, filtro por categoria e favoritos (salvos no navegador)
 
 ## Como funciona
@@ -34,6 +34,10 @@ As funções de `/api` rodam em São Paulo (`gru1`, em `vercel.json`), o que aju
   exigidos (User-Agent/Referer). Playlists HLS são reescritas para os segmentos também passarem por ele.
   O app só usa o proxy quando precisa (ou quando o link direto falha).
 - `api/check.ts` — verifica em lote se os streams respondem.
+- `api/pluto.ts` — integração com a Pluto TV Brasil: playlist ao vivo, catálogo sob demanda, temporadas e
+  links de reprodução com sessão sempre válida. Só as playlists `.m3u8` passam pelo proxy; os segmentos de
+  vídeo vão direto do CDN da Pluto para o navegador. Dados dos canais de
+  [i.mjh.nz](https://github.com/matthuisman/i.mjh.nz).
 - `.github/workflows/epg.yml` — duas vezes por dia baixa a programação dos canais BR/PT com o
   [grabber do iptv-org/epg](https://github.com/iptv-org/epg) e publica `epg.json` na branch `epg-data`.
   O guia da Pluto TV vem pronto de [i.mjh.nz](https://github.com/matthuisman/i.mjh.nz).

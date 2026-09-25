@@ -14,6 +14,9 @@ const TTL = 3 * 60 * 60 * 1000;
 const BATCH = 20;
 const PARALLEL = 3;
 
+/** Canais da Pluto TV (gerados pelo próprio app) transmitem 24h: não precisam de verificação. */
+export const isPlutoStream = (url: string) => url.includes('/api/pluto?channel=');
+
 function loadCache(): Record<string, Cached> {
   const now = Date.now();
   return Object.fromEntries(Object.entries(load<Record<string, Cached>>(KEY, {})).filter(([, v]) => now - v.t < TTL));
@@ -39,7 +42,7 @@ export function useStreamStatus(channels: Channel[]) {
 
   useEffect(() => {
     if (!apiAvailable) return;
-    const pending: Stream[] = channels.flatMap((c) => c.streams).filter((s) => !cacheRef.current[s.url]);
+    const pending: Stream[] = channels.flatMap((c) => c.streams).filter((s) => !cacheRef.current[s.url] && !isPlutoStream(s.url));
     if (!pending.length) return;
 
     const ctrl = new AbortController();
@@ -75,6 +78,7 @@ export function useStreamStatus(channels: Channel[]) {
 
   const statusOf = useCallback(
     (c: Channel): ChannelStatus => {
+      if (c.streams.some((s) => isPlutoStream(s.url))) return 'online';
       const results = c.streams.map((s) => cache[s.url]);
       if (results.some((r) => r?.ok)) return 'online';
       if (results.every((r) => r && !r.ok)) return 'offline';

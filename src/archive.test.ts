@@ -3,12 +3,12 @@ import { buildQuery, CATEGORIES, decodeText, pickSubtitles, pickVideos, prettyNa
 
 describe('buildQuery', () => {
   it('combina categoria, filtros e busca sem caracteres especiais', () => {
-    const q = buildQuery(CATEGORIES[1], 'Nosferatu (1922) "terror"');
+    const q = buildQuery(CATEGORIES[0], 'Nosferatu (1922) "terror"');
     expect(q).toBe('(collection:feature_films) AND mediatype:movies AND -access-restricted-item:true AND (Nosferatu  1922   terror)');
   });
 
   it('omite busca vazia', () => {
-    expect(buildQuery(CATEGORIES[1], '  ')).not.toContain('AND ()');
+    expect(buildQuery(CATEGORIES[0], '  ')).not.toContain('AND ()');
   });
 });
 
