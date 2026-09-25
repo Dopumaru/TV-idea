@@ -33,14 +33,15 @@ export async function fetchWithFallback<T>(
   { directMs = 10000, proxyMs = 20000 } = {},
 ): Promise<T> {
   try {
-    return await attempt(url, read, signal, directMs);
+    return await fetchWithTimeout(url, read, signal, directMs);
   } catch (e) {
     if (signal?.aborted) throw e;
-    return attempt(proxyUrl(url), read, signal, proxyMs);
+    return fetchWithTimeout(proxyUrl(url), read, signal, proxyMs);
   }
 }
 
-async function attempt<T>(url: string, read: (res: Response) => Promise<T>, signal: AbortSignal | undefined, ms: number) {
+/** Busca com limite de tempo (inclusive a leitura do corpo). */
+export async function fetchWithTimeout<T>(url: string, read: (res: Response) => Promise<T>, signal: AbortSignal | undefined, ms: number) {
   const ctrl = new AbortController();
   const onAbort = () => ctrl.abort(signal?.reason);
   signal?.addEventListener('abort', onAbort);

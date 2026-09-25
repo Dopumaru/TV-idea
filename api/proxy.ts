@@ -12,7 +12,11 @@ export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const target = parseTarget(params.get('url'));
   if (!target) return text(400, 'URL inválida');
-  const opts = { userAgent: params.get('ua') ?? undefined, referrer: params.get('ref') ?? undefined };
+  const opts = {
+    userAgent: params.get('ua') ?? undefined,
+    referrer: params.get('ref') ?? undefined,
+    directSegments: params.get('seg') === 'direct',
+  };
 
   let upstream: Response;
   try {
