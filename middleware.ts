@@ -1,13 +1,15 @@
 import { next } from '@vercel/functions';
 
+/** Senha do site. Atenção: o repositório é público, então quem abrir este arquivo no GitHub a vê. */
+const PASSWORD = '123@34';
+
 /**
  * Protege o site inteiro (páginas e /api) com senha, via autenticação HTTP básica.
- * A senha vem da variável de ambiente APP_PASSWORD na Vercel; o usuário pode ser
- * qualquer um. Sem a variável, o site fica aberto.
+ * O usuário pode ser qualquer um. A variável APP_PASSWORD na Vercel, se existir, substitui a senha acima.
  */
 export default function middleware(request: Request): Response {
-  const password = process.env.APP_PASSWORD;
-  if (!password || isAuthorized(request.headers.get('authorization'), password)) return next();
+  const password = process.env.APP_PASSWORD || PASSWORD;
+  if (isAuthorized(request.headers.get('authorization'), password)) return next();
   return new Response('Senha necessária.', {
     status: 401,
     headers: { 'www-authenticate': 'Basic realm="TV Idea", charset="UTF-8"', 'cache-control': 'no-store' },

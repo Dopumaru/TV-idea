@@ -11,19 +11,12 @@ Player pessoal de TV ao vivo que roda no navegador. Carrega playlists M3U públi
 
 As funções de `/api` rodam em São Paulo (`gru1`, em `vercel.json`), o que ajuda com canais bloqueados fora do Brasil.
 
-### Proteger com senha (recomendado)
+### Senha
 
-O app é para uso pessoal. Para que só você acesse o site e o proxy:
-
-1. Na Vercel, abra o projeto → **Settings → Environment Variables**.
-2. Crie a variável `APP_PASSWORD` com a senha que quiser (ambientes Production e Preview) e salve.
-3. Em **Deployments**, clique nos três pontos do último deploy → **Redeploy**.
-
-O navegador passa a pedir usuário e senha: o usuário pode ser qualquer um; a senha é a da variável.
-Sem a variável, o site fica aberto. (`middleware.ts`)
-
-> O plano gratuito tem 100 GB/mês de tráfego. Canais que passam pelo proxy (links `http://` ou que exigem
-> cabeçalhos) consomem esse tráfego — cerca de 1 GB por hora assistida em 720p.
+O site inteiro (páginas e `/api`) pede usuário e senha (`middleware.ts`). O usuário pode ser qualquer um;
+a senha está fixa em `middleware.ts`. Como o repositório é público, ela fica visível no GitHub: para
+escondê-la, torne o repositório privado ou defina a variável `APP_PASSWORD` na Vercel (Settings →
+Environment Variables → Redeploy), que substitui a senha fixa.
 
 ## Funcionalidades
 

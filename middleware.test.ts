@@ -25,9 +25,10 @@ describe('middleware', () => {
   afterEach(() => vi.unstubAllEnvs());
   const req = (auth?: string) => new Request('https://x.app/', { headers: auth ? { authorization: auth } : {} });
 
-  it('sem APP_PASSWORD, deixa passar', () => {
+  it('sem APP_PASSWORD, usa a senha fixa', () => {
     vi.stubEnv('APP_PASSWORD', '');
-    expect(middleware(req()).headers.get('x-middleware-next')).toBe('1');
+    expect(middleware(req()).status).toBe(401);
+    expect(middleware(req(basic('eu:123@34'))).headers.get('x-middleware-next')).toBe('1');
   });
 
   it('com APP_PASSWORD, pede senha e libera com a certa', () => {
