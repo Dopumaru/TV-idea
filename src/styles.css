@@ -101,3 +101,22 @@ select, input {
 .live-badge { font-size: .65rem; font-weight: 700; background: var(--danger); color: #fff; border-radius: 4px; padding: 1px 5px; vertical-align: middle; }
 .progress { height: 3px; background: #ffffff1a; border-radius: 2px; margin-top: 6px; overflow: hidden; }
 .progress div { height: 100%; background: var(--accent); }
+
+/* Abas Ao vivo / Filmes */
+.header { display: flex; flex-direction: column; gap: 10px; }
+.tabs { display: flex; gap: 4px; background: var(--panel-2); padding: 4px; border-radius: 10px; }
+.tabs button { flex: 1; background: none; border: 0; border-radius: 7px; padding: 7px 8px; cursor: pointer; color: var(--muted); }
+.tabs button.on { background: var(--accent); color: #fff; }
+
+/* Filmes e séries */
+.vod .channel img { width: 44px; height: 60px; object-fit: cover; }
+.more { width: 100%; margin: 8px 0; background: var(--panel-2); border: 0; border-radius: 8px; padding: 10px; cursor: pointer; }
+.more:disabled { opacity: .6; cursor: default; }
+.credit a, .now-playing a { color: var(--muted); }
+.inline { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted); }
+.inline select { width: auto; padding: 4px 8px; }
+.episodes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.episodes button { background: var(--panel-2); border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: .85rem; text-align: left; }
+.episodes button.on { background: var(--accent); color: #fff; }
+.description { white-space: pre-line; color: var(--muted); font-size: .9rem; line-height: 1.5; margin: 0; }
+.overlay a { color: var(--accent); }

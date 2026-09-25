@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Movies from './Movies';
 import Player from './Player';
 import { fetchViaProxy } from './api';
 import { currentProgramme, formatDay, formatTime, schedule, useGuide, useNow, type Programme } from './epg';
@@ -43,6 +44,7 @@ export default function App() {
   const [current, setCurrent] = useState<Channel | null>(null);
   const [streamIndex, setStreamIndex] = useState<number | null>(null);
   const [favorites, setFavorites] = useState<Record<string, Channel>>(() => load(FAVORITES, {}));
+  const [mode, setMode] = useState<'live' | 'movies'>(() => load('mode', 'live'));
   const guide = useGuide();
   const now = useNow();
 
@@ -71,6 +73,7 @@ export default function App() {
 
   useEffect(() => save(FAVORITES, favorites), [favorites]);
   useEffect(() => save('hideOffline', hideOffline), [hideOffline]);
+  useEffect(() => save('mode', mode), [mode]);
 
   const groups = useMemo(
     () => [...new Set(channels.map((c) => c.group))].sort((a, b) => a.localeCompare(b)),
@@ -118,10 +121,32 @@ export default function App() {
   const progsOf = (c: Channel) => (c.epgId ? guide?.channels[c.epgId] : undefined);
   const currentSchedule = current ? schedule(progsOf(current), now) : [];
 
+  const header = (
+    <header className="header">
+      <h1>📺 TV Idea</h1>
+      <nav className="tabs">
+        <button className={mode === 'live' ? 'on' : ''} onClick={() => setMode('live')}>
+          Ao vivo
+        </button>
+        <button className={mode === 'movies' ? 'on' : ''} onClick={() => setMode('movies')}>
+          Filmes e séries
+        </button>
+      </nav>
+    </header>
+  );
+
+  if (mode === 'movies') {
+    return (
+      <div className="app">
+        <Movies header={header} />
+      </div>
+    );
+  }
+
   return (
     <div className="app">
       <aside className="sidebar">
-        <h1>📺 TV Idea</h1>
+        {header}
 
         <label>
           Playlist
