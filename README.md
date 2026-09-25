@@ -23,6 +23,9 @@ As funções de `/api` rodam em São Paulo (`gru1`, em `vercel.json`), o que aju
 - **Status online/offline**: os canais da lista são verificados em segundo plano (resultado guardado por 3h),
   com opção de ocultar os offline
 - **Guia de programação**: "agora" na lista de canais e a grade das próximas horas do canal aberto
+- **Filmes e séries sob demanda**: aba com filmes, séries e desenhos de domínio público do
+  [Internet Archive](https://archive.org) (seção "Em português", clássicos, noir, terror, comédias, séries de TV),
+  com legendas quando o título tem (português primeiro), episódios e "continuar assistindo"
 - Busca, filtro por categoria e favoritos (salvos no navegador)
 
 ## Como funciona
