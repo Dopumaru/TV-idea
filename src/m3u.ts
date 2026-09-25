@@ -92,7 +92,40 @@ function findTitleComma(line: string): number {
   return -1;
 }
 
+/** Categorias do iptv-org (em inglês) traduzidas para juntar com as da Pluto TV. */
+const GROUP_PT: Record<string, string> = {
+  animation: 'Animação',
+  auto: 'Automóveis',
+  business: 'Negócios',
+  classic: 'Retrô',
+  comedy: 'Comédia',
+  cooking: 'Culinária',
+  culture: 'Cultura',
+  documentary: 'Documentários',
+  education: 'Educação',
+  entertainment: 'Entretenimento',
+  family: 'Família',
+  general: 'Geral',
+  kids: 'Infantil',
+  legislative: 'Legislativo',
+  lifestyle: 'Estilo de Vida',
+  movies: 'Filmes',
+  music: 'Música',
+  news: 'Notícias',
+  outdoor: 'Natureza',
+  relax: 'Relax',
+  religious: 'Religioso',
+  science: 'Ciência',
+  series: 'Séries',
+  shop: 'Compras',
+  sports: 'Esportes',
+  travel: 'Viagem',
+  weather: 'Clima',
+  undefined: 'Outros',
+};
+
 function firstGroup(groupTitle?: string): string {
   const g = groupTitle?.split(';')[0].trim();
-  return g || 'Outros';
+  if (!g) return 'Outros';
+  return GROUP_PT[g.toLowerCase()] ?? g;
 }

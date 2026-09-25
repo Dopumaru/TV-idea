@@ -3,7 +3,7 @@ import Player from './Player';
 import { fetchViaProxy } from './api';
 import { currentProgramme, formatDay, formatTime, schedule, useGuide, useNow, type Programme } from './epg';
 import { parseM3U, type Channel } from './m3u';
-import { SOURCES } from './sources';
+import { DEFAULT_SOURCE, SOURCES } from './sources';
 import { useStreamStatus, type ChannelStatus } from './status';
 import { load, save } from './storage';
 
@@ -31,7 +31,8 @@ async function fetchPlaylist(url: string, signal: AbortSignal): Promise<string> 
 }
 
 export default function App() {
-  const [sourceUrl, setSourceUrl] = useState(() => load('source', SOURCES[0].url));
+  // Id de uma playlist pronta ou URL de uma playlist personalizada.
+  const [source, setSource] = useState(() => load('source.v2', DEFAULT_SOURCE));
   const [customUrl, setCustomUrl] = useState('');
   const [channels, setChannels] = useState<Channel[]>([]);
   const [loading, setLoading] = useState(false);
@@ -50,17 +51,23 @@ export default function App() {
     setLoading(true);
     setLoadError('');
     setGroup((g) => (g === FAVS ? g : ALL));
-    fetchPlaylist(sourceUrl, ctrl.signal)
-      .then((text) => setChannels(parseM3U(text)))
-      .catch((e: Error) => {
-        if (e.name === 'AbortError') return;
-        setChannels([]);
-        setLoadError(`Não foi possível carregar a playlist (${e.message}).`);
-      })
-      .finally(() => !ctrl.signal.aborted && setLoading(false));
-    save('source', sourceUrl);
+    const urls = SOURCES.find((s) => s.id === source)?.urls ?? [source];
+    Promise.allSettled(urls.map((u) => fetchPlaylist(u, ctrl.signal))).then((results) => {
+      if (ctrl.signal.aborted) return;
+      const texts = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+      const failed = results.length - texts.length;
+      setChannels(parseM3U(texts.join('\n')));
+      if (failed === results.length) {
+        const reason = (results[0] as PromiseRejectedResult).reason as Error;
+        setLoadError(`Não foi possível carregar a playlist (${reason.message}).`);
+      } else if (failed) {
+        setLoadError(`${failed} de ${results.length} playlists não carregaram; mostrando o restante.`);
+      }
+      setLoading(false);
+    });
+    save('source.v2', source);
     return () => ctrl.abort();
-  }, [sourceUrl]);
+  }, [source]);
 
   useEffect(() => save(FAVORITES, favorites), [favorites]);
   useEffect(() => save('hideOffline', hideOffline), [hideOffline]);
@@ -107,7 +114,7 @@ export default function App() {
       return next;
     });
 
-  const isPreset = SOURCES.some((s) => s.url === sourceUrl);
+  const isPreset = SOURCES.some((s) => s.id === source);
   const progsOf = (c: Channel) => (c.epgId ? guide?.channels[c.epgId] : undefined);
   const currentSchedule = current ? schedule(progsOf(current), now) : [];
 
@@ -118,10 +125,10 @@ export default function App() {
 
         <label>
           Playlist
-          <select value={isPreset ? sourceUrl : ''} onChange={(e) => e.target.value && setSourceUrl(e.target.value)}>
+          <select value={isPreset ? source : ''} onChange={(e) => e.target.value && setSource(e.target.value)}>
             {!isPreset && <option value="">Personalizada</option>}
             {SOURCES.map((s) => (
-              <option key={s.url} value={s.url}>
+              <option key={s.id} value={s.id}>
                 {s.label}
               </option>
             ))}
@@ -132,7 +139,7 @@ export default function App() {
           className="custom"
           onSubmit={(e) => {
             e.preventDefault();
-            if (customUrl.trim()) setSourceUrl(customUrl.trim());
+            if (customUrl.trim()) setSource(customUrl.trim());
           }}
         >
           <input
