@@ -1,5 +1,5 @@
 // Filmes e séries de domínio público do Internet Archive (archive.org).
-import { fetchViaProxy } from './api';
+import { fetchWithFallback } from './api';
 
 const API = 'https://archive.org';
 
@@ -76,16 +76,8 @@ function first(v: unknown): string | undefined {
   return x === undefined || x === null ? undefined : String(x);
 }
 
-async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(url, { signal });
-  } catch (e) {
-    if ((e as Error).name === 'AbortError') throw e;
-    res = await fetchViaProxy(url, { signal });
-  }
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return (await res.json()) as T;
+function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  return fetchWithFallback(url, (r) => r.json() as Promise<T>, signal, { directMs: 15000, proxyMs: 20000 });
 }
 
 export async function searchItems(
@@ -214,14 +206,7 @@ export function decodeText(buf: ArrayBuffer): string {
 
 /** Baixa a legenda e devolve uma URL local (blob) em WebVTT para o <track>. */
 export async function loadSubtitle(url: string, signal?: AbortSignal): Promise<string> {
-  let res: Response;
-  try {
-    res = await fetch(url, { signal });
-  } catch (e) {
-    if ((e as Error).name === 'AbortError') throw e;
-    res = await fetchViaProxy(url, { signal });
-  }
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const vtt = srtToVtt(decodeText(await res.arrayBuffer()));
+  const buf = await fetchWithFallback(url, (r) => r.arrayBuffer(), signal);
+  const vtt = srtToVtt(decodeText(buf));
   return URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
 }

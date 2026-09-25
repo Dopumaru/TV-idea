@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Movies from './Movies';
 import Player from './Player';
-import { fetchViaProxy } from './api';
+import { fetchWithFallback } from './api';
 import { currentProgramme, formatDay, formatTime, schedule, useGuide, useNow, type Programme } from './epg';
 import { parseM3U, type Channel } from './m3u';
 import { DEFAULT_SOURCE, SOURCES } from './sources';
@@ -17,19 +17,6 @@ const STATUS_LABEL: Record<ChannelStatus, string> = {
   offline: 'Offline',
   unknown: 'Não verificado',
 };
-
-async function fetchPlaylist(url: string, signal: AbortSignal): Promise<string> {
-  let res: Response;
-  try {
-    res = await fetch(url, { signal });
-  } catch (e) {
-    if ((e as Error).name === 'AbortError') throw e;
-    // Provável bloqueio de CORS: tenta pelo proxy do app.
-    res = await fetchViaProxy(url, { signal });
-  }
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.text();
-}
 
 export default function App() {
   // Id de uma playlist pronta ou URL de uma playlist personalizada.
@@ -54,18 +41,27 @@ export default function App() {
     setLoadError('');
     setGroup((g) => (g === FAVS ? g : ALL));
     const urls = SOURCES.find((s) => s.id === source)?.urls ?? [source];
-    Promise.allSettled(urls.map((u) => fetchPlaylist(u, ctrl.signal))).then((results) => {
-      if (ctrl.signal.aborted) return;
-      const texts = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
-      const failed = results.length - texts.length;
-      setChannels(parseM3U(texts.join('\n')));
-      if (failed === results.length) {
-        const reason = (results[0] as PromiseRejectedResult).reason as Error;
-        setLoadError(`Não foi possível carregar a playlist (${reason.message}).`);
-      } else if (failed) {
-        setLoadError(`${failed} de ${results.length} playlists não carregaram; mostrando o restante.`);
-      }
-      setLoading(false);
+    setChannels([]);
+    // Cada playlist aparece assim que chega; uma fonte lenta não segura as outras.
+    const texts: (string | undefined)[] = urls.map(() => undefined);
+    const errors: Error[] = [];
+    let pending = urls.length;
+    urls.forEach((url, i) => {
+      fetchWithFallback(url, (r) => r.text(), ctrl.signal)
+        .then((text) => {
+          texts[i] = text;
+          setChannels(parseM3U(texts.filter((t) => t !== undefined).join('\n')));
+        })
+        .catch((e: Error) => errors.push(e))
+        .finally(() => {
+          if (ctrl.signal.aborted || --pending > 0) return;
+          setLoading(false);
+          if (errors.length === urls.length) {
+            setLoadError(`Não foi possível carregar a playlist (${errors[0].message}).`);
+          } else if (errors.length) {
+            setLoadError(`${errors.length} de ${urls.length} playlists não carregaram; mostrando o restante.`);
+          }
+        });
     });
     save('source.v2', source);
     return () => ctrl.abort();
@@ -195,9 +191,9 @@ export default function App() {
           )}
         </div>
 
-        {loading && <p className="muted">Carregando playlist…</p>}
+        {loading && <p className="muted">{channels.length ? 'Carregando mais canais…' : 'Carregando playlist…'}</p>}
         {loadError && <p className="error-text">{loadError}</p>}
-        {!loading && !loadError && (
+        {channels.length > 0 && (
           <p className="muted">
             {visible.length} canais
             {apiAvailable && (
