@@ -11,6 +11,19 @@ Player pessoal de TV ao vivo que roda no navegador. Carrega playlists M3U públi
 
 As funções de `/api` rodam em São Paulo (`gru1`, em `vercel.json`), o que ajuda com canais bloqueados fora do Brasil.
 
+### Repositório privado
+
+O app funciona com o repositório privado. Só o guia de programação precisa de um token, porque ele fica
+na branch `epg-data` do repositório:
+
+1. No GitHub: **Settings (do seu perfil) → Developer settings → Personal access tokens → Fine-grained tokens →
+   Generate new token**. Em *Repository access* escolha **Only select repositories → TV-idea**; em
+   *Permissions → Repository permissions → Contents* escolha **Read-only**. Gere e copie o token.
+2. Na Vercel: **Settings → Environment Variables** → crie `GITHUB_TOKEN` com o token (Production e Preview).
+3. **Deployments → ⋯ → Redeploy**.
+
+Sem o token, o app funciona normalmente, só sem o guia. (`api/epg.ts`)
+
 ### Senha
 
 O site inteiro (páginas e `/api`) pede usuário e senha (`middleware.ts`). O usuário pode ser qualquer um;
@@ -23,6 +36,10 @@ Environment Variables → Redeploy), que substitui a senha fixa.
 - Playlists prontas ou qualquer URL `.m3u`. A padrão junta a TV aberta brasileira (iptv-org), os
   ~180 canais ao vivo da [Pluto TV Brasil](https://pluto.tv/br) (gratuita, com anúncios) e canais em
   português de outros países (Portugal, Angola, Moçambique…), com as categorias unificadas em português
+- Toca streams HLS (`.m3u8`) e arquivos de vídeo comuns (`.mp4`, `.webm`, `.m4v`, `.mov` com codecs que o
+  navegador suporta). Arquivos de vídeo vão direto do servidor de origem para o navegador (nunca pelo proxy),
+  então precisam de link `https://`; `.mkv` não é suportado pelos navegadores
+- Layout para celular: cabeçalho e player fixos no topo, lista rolando por baixo
 - Links repetidos do mesmo canal viram um canal só, com troca automática de fonte quando uma falha
 - **Status online/offline**: os canais da lista são verificados em segundo plano (resultado guardado por 3h),
   com opção de ocultar os offline
@@ -38,6 +55,8 @@ Environment Variables → Redeploy), que substitui a senha fixa.
   exigidos (User-Agent/Referer). Playlists HLS são reescritas para os segmentos também passarem por ele.
   O app só usa o proxy quando precisa (ou quando o link direto falha).
 - `api/check.ts` — verifica em lote se os streams respondem.
+- `api/epg.ts` — entrega o guia de programação (`epg.json` da branch `epg-data`), comprimido e com cache;
+  usa `GITHUB_TOKEN` se o repositório for privado.
 - `api/diag.ts` — diagnóstico: abra `/api/diag` no site para ver como a Pluto TV e o Plex enxergam o
   servidor (país detectado, páginas e quantidade de canais/títulos visíveis do Brasil).
 - `api/pluto.ts` — integração com a Pluto TV Brasil: playlist ao vivo, catálogo sob demanda, temporadas e
@@ -46,7 +65,7 @@ Environment Variables → Redeploy), que substitui a senha fixa.
   vídeo vão direto do CDN da Pluto para o navegador. Dados dos canais de
   [i.mjh.nz](https://github.com/matthuisman/i.mjh.nz).
 - `.github/workflows/epg.yml` — duas vezes por dia baixa a programação dos canais BR/PT com o
-  [grabber do iptv-org/epg](https://github.com/iptv-org/epg) e publica `epg.json` na branch `epg-data`.
+  [grabber do iptv-org/epg](https://github.com/iptv-org/epg) e publica `epg.json` na branch `epg-data` (lido pelo app via `/api/epg`).
   O guia da Pluto TV vem pronto de [i.mjh.nz](https://github.com/matthuisman/i.mjh.nz).
   Dá para rodar na hora em **Actions → Guia de programação → Run workflow**.
 

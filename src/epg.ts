@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-/** Gerado pelo workflow .github/workflows/epg.yml. */
-export const EPG_URL = 'https://raw.githubusercontent.com/Dopumaru/TV-idea/epg-data/epg.json';
+/** Gerado pelo workflow .github/workflows/epg.yml e servido por api/epg.ts. */
+export const EPG_URL = '/api/epg';
 const REFRESH_MS = 60 * 60 * 1000;
 
 /** [início, fim, título, descrição?] em segundos Unix. */

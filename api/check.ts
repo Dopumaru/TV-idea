@@ -31,6 +31,14 @@ export async function checkStream(s: StreamInput): Promise<CheckResult> {
   const target = parseTarget(s.url);
   if (!target) return { ok: false, reason: 'URL inválida' };
   try {
+    // Arquivo de vídeo comum: basta o servidor responder com vídeo (lê só o primeiro byte).
+    if (/\.(mp4|m4v|webm|mov)$/i.test(target.pathname)) {
+      const res = await fetchUpstream(target, { ...s, timeoutMs: 7000, range: 'bytes=0-0' });
+      await res.body?.cancel();
+      if (!res.ok) return { ok: false, reason: statusReason(res.status) };
+      const type = res.headers.get('content-type') ?? '';
+      return /video|octet-stream/i.test(type) || !type ? { ok: true } : { ok: false, reason: `não é vídeo (${type})` };
+    }
     const res = await fetchUpstream(target, { ...s, timeoutMs: 7000 });
     if (!res.ok) return { ok: false, reason: statusReason(res.status) };
     const body = await readStart(res, 64 * 1024);

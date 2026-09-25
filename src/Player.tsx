@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
-import { playbackUrls } from './api';
+import { isDirectVideo, playbackUrls } from './api';
 import type { Channel } from './m3u';
 
 interface Props {
@@ -56,7 +56,14 @@ export default function Player({ channel, streamIndex, onResult }: Props) {
       setDetail(attempts.length > 1 ? `tentativa ${i + 1} de ${attempts.length}` : '');
       timer = setTimeout(() => next('Tempo esgotado'), START_TIMEOUT_MS);
 
-      if (Hls.isSupported()) {
+      if (isDirectVideo(src)) {
+        // .mp4/.webm: o próprio navegador toca, sem hls.js.
+        if (location.protocol === 'https:' && src.startsWith('http:')) {
+          next('link http:// de vídeo é bloqueado pelo navegador em site https');
+          return;
+        }
+        video.src = src;
+      } else if (Hls.isSupported()) {
         let recovered = false;
         const h = new Hls({ lowLatencyMode: true, manifestLoadingMaxRetry: 1, levelLoadingMaxRetry: 1 });
         hls = h;
@@ -86,7 +93,9 @@ export default function Player({ channel, streamIndex, onResult }: Props) {
       onResultRef.current(attempts[i].stream.url, true);
     };
     const onVideoError = () => {
-      if (!hls) next('Formato não suportado');
+      if (hls) return;
+      const code = video.error?.code;
+      next(code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED ? 'arquivo indisponível ou formato não suportado pelo navegador' : code === MediaError.MEDIA_ERR_NETWORK ? 'erro de rede' : 'erro ao reproduzir');
     };
     video.addEventListener('playing', onPlaying);
     video.addEventListener('error', onVideoError);
@@ -101,7 +110,7 @@ export default function Player({ channel, streamIndex, onResult }: Props) {
   }, [channel, streamIndex]);
 
   return (
-    <div className="player">
+    <div className={`player${channel ? '' : ' idle'}`}>
       <video ref={videoRef} controls playsInline />
       {!channel && <div className="overlay">Escolha um canal na lista</div>}
       {channel && status === 'loading' && (

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { currentProgramme, schedule, type Programme } from './epg';
 
 const progs: Programme[] = [
@@ -35,5 +35,25 @@ describe('pluto (cliente)', () => {
     const catalog = { categories: [], items: { a: { id: 'a', type: 'movie' as const, name: 'Coração Valente' } } };
     expect(searchCatalog(catalog, 'coracao').map((i) => i.id)).toEqual(['a']);
     expect(searchCatalog(catalog, '  ')).toEqual([]);
+  });
+});
+
+import { isDirectVideo, playbackUrls } from './api';
+
+describe('vídeos diretos', () => {
+  it('reconhece arquivos de vídeo pela extensão, ignorando a query', () => {
+    expect(isDirectVideo('https://a.com/filme.mp4')).toBe(true);
+    expect(isDirectVideo('https://a.com/f.MP4?token=1')).toBe(true);
+    expect(isDirectVideo('https://a.com/f.webm')).toBe(true);
+    expect(isDirectVideo('https://a.com/live.m3u8')).toBe(false);
+    expect(isDirectVideo('https://a.com/f.mkv')).toBe(false);
+    expect(isDirectVideo('https://a.com/mp4/index.m3u8')).toBe(false);
+  });
+
+  it('nunca manda arquivo de vídeo pelo proxy', () => {
+    vi.stubGlobal('location', { protocol: 'https:' });
+    expect(playbackUrls({ url: 'https://a.com/f.mp4', referrer: 'https://r.com' })).toEqual(['https://a.com/f.mp4']);
+    expect(playbackUrls({ url: 'https://a.com/x.m3u8' })).toHaveLength(2);
+    vi.unstubAllGlobals();
   });
 });

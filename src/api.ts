@@ -15,8 +15,19 @@ export function needsProxy(s: Stream): boolean {
   return mixed || Boolean(s.userAgent || s.referrer);
 }
 
+/** Arquivo de vídeo comum (não HLS), que o navegador toca sozinho. */
+export function isDirectVideo(url: string): boolean {
+  try {
+    return /\.(mp4|m4v|webm|mov)$/i.test(new URL(url, 'http://x').pathname);
+  } catch {
+    return false;
+  }
+}
+
 /** URLs a tentar para um stream, na ordem: direto (se possível) e via proxy. */
 export function playbackUrls(s: Stream): string[] {
+  // Arquivos de vídeo inteiros nunca passam pelo proxy: um filme gastaria gigas da cota da Vercel.
+  if (isDirectVideo(s.url)) return [s.url];
   const proxied = proxyUrl(s.url, s);
   return needsProxy(s) ? [proxied] : [s.url, proxied];
 }
