@@ -8,6 +8,7 @@ import { DEFAULT_SOURCE, SOURCES } from './sources';
 import { useStreamStatus, type ChannelStatus } from './status';
 import { load, save } from './storage';
 import { scrollToPlayerOnMobile } from './mobile';
+import { isPayTvChannel } from './paytv';
 
 const FAVORITES = 'favorites.v2';
 const ALL = '__all__';
@@ -43,7 +44,11 @@ export default function App() {
     setLoading(true);
     setLoadError('');
     setGroup((g) => (g === FAVS ? g : ALL));
-    const urls = SOURCES.find((s) => s.id === source)?.urls ?? [source];
+    const preset = SOURCES.find((s) => s.id === source);
+    const urls = preset?.urls ?? [source];
+    // Nas listas prontas: só as categorias pedidas e nada de TV paga (ver paytv.ts).
+    const keep = (c: Channel) =>
+      !preset || ((!preset.groups || preset.groups.includes(c.group)) && !isPayTvChannel(c));
     setChannels([]);
     // Cada playlist aparece assim que chega; uma fonte lenta não segura as outras.
     const texts: (string | undefined)[] = urls.map(() => undefined);
@@ -53,7 +58,7 @@ export default function App() {
       fetchWithFallback(url, (r) => r.text(), ctrl.signal)
         .then((text) => {
           texts[i] = text;
-          setChannels(parseM3U(texts.filter((t) => t !== undefined).join('\n')));
+          setChannels(parseM3U(texts.filter((t) => t !== undefined).join('\n')).filter(keep));
         })
         .catch((e: Error) => errors.push(e))
         .finally(() => {
