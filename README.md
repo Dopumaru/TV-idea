@@ -36,6 +36,12 @@ Environment Variables → Redeploy), que substitui a senha fixa.
 - Playlists prontas ou qualquer URL `.m3u`. A padrão junta a TV aberta brasileira (iptv-org), os
   ~180 canais ao vivo da [Pluto TV Brasil](https://pluto.tv/br) (gratuita, com anúncios) e canais em
   português de outros países (Portugal, Angola, Moçambique…), com as categorias unificadas em português
+- **Filtro de TV paga** nas listas prontas: o iptv-org às vezes lista links "abertos" de canais pagos
+  (ESPN, SporTV, DAZN, HBO, Telecine, AXN, Disney…), que provavelmente são retransmissões não autorizadas.
+  O app esconde essas marcas (`src/paytv.ts`, lista de melhor esforço) para ficar só com conteúdo gratuito.
+  Canais da Pluto TV são licenciados e não passam pelo filtro. Listas coladas pela URL não são filtradas
+- Lista **"Esportes: todos"**: junta os canais de esporte da TV aberta, da Pluto TV e da categoria de
+  esportes do iptv-org (mundo todo); com "Ocultar canais offline" ficam só os que estão no ar
 - Toca streams HLS (`.m3u8`) e arquivos de vídeo comuns (`.mp4`, `.webm`, `.m4v`, `.mov` com codecs que o
   navegador suporta). Arquivos de vídeo vão direto do servidor de origem para o navegador (nunca pelo proxy),
   então precisam de link `https://`; `.mkv` não é suportado pelos navegadores

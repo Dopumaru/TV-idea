@@ -7,6 +7,8 @@ export interface Source {
   label: string;
   /** Várias playlists são juntadas numa lista só (canais repetidos viram um canal com várias fontes). */
   urls: string[];
+  /** Mostra só canais destas categorias (depois da tradução para português). */
+  groups?: string[];
 }
 
 export const SOURCES: Source[] = [
@@ -14,6 +16,12 @@ export const SOURCES: Source[] = [
     id: 'brasil',
     label: 'Brasil: tudo (TV aberta + Pluto TV + canais em português)',
     urls: [`${IPTV}/countries/br.m3u`, PLUTO_BR, `${IPTV}/languages/por.m3u`],
+  },
+  {
+    id: 'esportes',
+    label: 'Esportes: todos (Brasil, Pluto TV e mundo)',
+    urls: [`${IPTV}/countries/br.m3u`, PLUTO_BR, `${IPTV}/languages/por.m3u`, `${IPTV}/categories/sports.m3u`],
+    groups: ['Esportes'],
   },
   { id: 'pluto-br', label: 'Pluto TV Brasil: filmes, séries, novelas', urls: [PLUTO_BR] },
   { id: 'br', label: 'TV aberta brasileira', urls: [`${IPTV}/countries/br.m3u`] },
